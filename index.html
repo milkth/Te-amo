@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Para el amor de mi vida</title>
+<meta name="claude:search" content="Una galaxia de estrellas que se puede girar con el dedo, con fotos y dibujos tiernos flotando alrededor, frases de amor que se abren al tocarlas, mensajes pequeños con estrellas y una canción de fondo. Página romántica, dedicatoria o carta de amor interactiva.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#07040f;--fg:#fff4fa;--pink:#ff6fae;--card:#1a1028}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#start{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;background:radial-gradient(circle,#2a0f3d,var(--bg));transition:opacity 1s}
+#start h2{font-size:clamp(22px,6vw,34px);margin:0;color:var(--pink)}
+#start p{margin:0;opacity:.85;font-style:italic}
+#start button{margin-top:10px;font:inherit;font-size:18px;color:var(--fg);background:rgba(255,111,174,.18);border:1px solid var(--pink);border-radius:30px;padding:14px 28px;cursor:pointer}
+#title{position:fixed;top:12%;left:0;right:0;text-align:center;z-index:2;font-size:clamp(26px,7vw,48px);color:var(--pink);text-shadow:0 0 24px var(--pink);opacity:0;transition:opacity 2s;pointer-events:none;padding:0 16px}
+#hint{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-size:13px;opacity:.6;z-index:2;pointer-events:none}
+#mu{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:4;width:44px;height:44px;border-radius:50%;border:1px solid var(--pink);background:rgba(0,0,0,.5);color:var(--fg);font-size:20px;cursor:pointer;display:none}
+#modal{position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.75);padding:20px}
+#box{background:var(--card);border:1px solid var(--pink);border-radius:18px;max-width:420px;width:100%;max-height:90%;overflow:auto;padding:18px;text-align:center;position:relative}
+#box img{max-width:100%;max-height:50vh;border-radius:12px;display:block;margin:0 auto 12px;background:#fff}
+#box p{margin:0;line-height:1.6;font-size:17px}
+#x{position:absolute;top:6px;right:10px;background:none;border:0;color:var(--fg);font-size:26px;cursor:pointer;z-index:2}
+</style></head><body>
+<canvas id="g"></canvas>
+<div id="title">Para el amor de mi vida</div>
+<div id="hint">Arrastra para girar · Toca una foto ✦</div>
+<button id="mu" aria-label="Música">🔊</button>
+<div id="start"><h2>Un infinito de estrellas, igual de hermosa que tú</h2><p>Hecho solo para ti</p><button id="go">Un loco obsesionado contigo</button></div>
+<div id="modal"><div id="box"><button id="x" aria-label="Cerrar">×</button><img id="im" alt=""><p id="tx"></p></div></div>
+<audio id="au" loop src="musica.mp3"></audio>
+<script>
+const PH=["img/foto1.jpg", "img/foto2.jpg", "img/foto3.jpg", "img/foto4.jpg", "img/foto5.jpg", "img/foto6.jpg", "img/foto7.jpg", "img/foto8.jpg"];
+const ITEMS=[
+ {
+  "r": 85,
+  "a": 0.3,
+  "p": 5,
+  "msg": "Enséñame a besar y a descubrir en tus labios la dulzura del amor."
+ },
+ {
+  "r": 130,
+  "a": 1.1,
+  "p": 7,
+  "msg": "Quiero perderme en tus abrazos y encontrar mi refugio en tu corazón."
+ },
+ {
+  "r": 175,
+  "a": 1.9,
+  "p": 0,
+  "msg": "Enséñame a amarte, a conocer tus silencios y a comprender tus miradas."
+ },
+ {
+  "r": 220,
+  "a": 2.7,
+  "p": 3,
+  "msg": "Quiero cuidar tus sentimientos cada día."
+ },
+ {
+  "r": 110,
+  "a": 3.5,
+  "p": 4,
+  "msg": "Quiero aprender contigo cada forma de amar, sin prisas ni miedos, solo dejándonos llevar."
+ },
+ {
+  "r": 155,
+  "a": 4.3,
+  "p": 2,
+  "msg": "Si el amor es algo que se aprende, quiero aprenderlo contigo."
+ },
+ {
+  "r": 200,
+  "a": 5.1,
+  "p": 1,
+  "msg": "Quiero descubrir el amor beso tras beso y caricia tras caricia."
+ },
+ {
+  "r": 245,
+  "a": 5.9,
+  "p": 6,
+  "msg": "Sueño con que nuestros corazones hablen el mismo idioma."
+ }
+];
+const MSGS=[
+ {
+  "t": "Eres mi estrella favorita",
+  "r": 70,
+  "a": 0.2,
+  "y": -34
+ },
+ {
+  "t": "Contigo todo brilla",
+  "r": 107,
+  "a": 0.73,
+  "y": 28
+ },
+ {
+  "t": "Te pienso en cada latido",
+  "r": 144,
+  "a": 1.26,
+  "y": -14
+ },
+ {
+  "t": "Mi lugar favorito eres tú",
+  "r": 181,
+  "a": 1.79,
+  "y": 40
+ },
+ {
+  "t": "Tú y yo, un universo",
+  "r": 218,
+  "a": 2.32,
+  "y": -26
+ },
+ {
+  "t": "Te amo hasta el infinito",
+  "r": 255,
+  "a": 2.85,
+  "y": 16
+ },
+ {
+  "t": "Gracias por existir",
+  "r": 102,
+  "a": 3.38,
+  "y": -34
+ },
+ {
+  "t": "Cada día más tuyo",
+  "r": 139,
+  "a": 3.91,
+  "y": 28
+ },
+ {
+  "t": "Eres mi hogar",
+  "r": 176,
+  "a": 4.44,
+  "y": -14
+ },
+ {
+  "t": "Mi corazón te eligió",
+  "r": 213,
+  "a": 4.97,
+  "y": 40
+ },
+ {
+  "t": "Mi loco amor por ti",
+  "r": 250,
+  "a": 5.5,
+  "y": -26
+ },
+ {
+  "t": "Solo tú",
+  "r": 97,
+  "a": 6.03,
+  "y": 16
+ }
+];
+ITEMS.forEach(it=>{it.img=new Image();it.img.src=PH[it.p]});
+const c=document.getElementById('g'),x=c.getContext('2d');let W,H,D=window.devicePixelRatio||1;
+function rs(){W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0)}rs();addEventListener('resize',rs);
+const S=[];for(let i=0;i<2200;i++){const r=Math.pow(Math.random(),.6)*260+8;S.push({r:r,a:(i%3)*2.094+r*.022+(Math.random()-.5)*.6,y:(Math.random()-.5)*16*(1-r/300),h:Math.random()<.5?330:200+Math.random()*60,s:Math.random()*1.4+.3})}
+const B=[];for(let i=0;i<120;i++)B.push({x:Math.random(),y:Math.random(),s:Math.random()*1.2+.2,p:Math.random()*6});
+let rot=0,tilt=1.0,zoom=1.2,drag=false,moved=0,lx=0,ly=0,t=0,started=false;
+function P(r,a,y){const ang=a+rot,px=r*Math.cos(ang),pz=r*Math.sin(ang),y2=y*Math.cos(tilt)-pz*Math.sin(tilt),z2=y*Math.sin(tilt)+pz*Math.cos(tilt),sc=zoom*(420/(420+z2));return{x:W/2+px*sc,y:H/2+y2*sc,sc:sc}}
+function star(cx,cy,s){x.beginPath();for(let i=0;i<8;i++){const rr=i%2?s*.4:s,an=i*Math.PI/4;x.lineTo(cx+rr*Math.sin(an),cy-rr*Math.cos(an))}x.closePath();x.fill()}
+function loop(){t+=.016;if(!drag)rot+=.0015;x.fillStyle='#07040f';x.fillRect(0,0,W,H);
+ for(const b of B){x.globalAlpha=.3+.4*Math.sin(t+b.p);x.fillStyle='#fff';x.fillRect(b.x*W,b.y*H,b.s,b.s)}
+ x.globalAlpha=1;
+ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,90*zoom);g.addColorStop(0,'rgba(255,200,230,.55)');g.addColorStop(1,'rgba(255,111,174,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+ for(const s of S){const p=P(s.r,s.a,s.y);x.globalAlpha=.75;x.fillStyle='hsl('+s.h+',90%,'+(75-s.r/6)+'%)';x.fillRect(p.x,p.y,s.s*p.sc,s.s*p.sc)}
+ x.globalAlpha=1;x.textAlign='center';x.textBaseline='middle';x.font='italic 13px Georgia,serif';
+ for(const m of MSGS){const p=P(m.r,m.a,m.y+8*Math.sin(t+m.a));const fs=Math.max(9,12*p.sc);x.font='italic '+fs+'px Georgia,serif';x.globalAlpha=.55+.35*Math.sin(t*1.3+m.a*3);x.fillStyle='#ffe3f1';x.shadowColor='#ff6fae';x.shadowBlur=8;x.fillText(m.t,p.x,p.y);const w=x.measureText(m.t).width/2+fs*.9;x.fillStyle='#ffd36e';star(p.x-w,p.y,fs*.5);star(p.x+w,p.y,fs*.5);x.shadowBlur=0}
+ x.globalAlpha=1;
+ for(const it of ITEMS){const p=P(it.r,it.a,0);it._p=p;const f=Math.max(20,30*p.sc),pu=1+.06*Math.sin(t*2+it.a);
+  const gl=x.createRadialGradient(p.x,p.y,f*.6,p.x,p.y,f*2.2);gl.addColorStop(0,'rgba(255,111,174,.55)');gl.addColorStop(1,'rgba(255,111,174,0)');x.fillStyle=gl;x.fillRect(p.x-f*2.4,p.y-f*2.4,f*4.8,f*4.8);
+  const R=f*pu;x.save();x.beginPath();x.arc(p.x,p.y,R,0,6.2832);x.clip();
+  const im=it.img;if(im.complete&&im.naturalWidth){const k=Math.max(2*R/im.naturalWidth,2*R/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;x.fillStyle='#fff';x.fillRect(p.x-R,p.y-R,2*R,2*R);x.drawImage(im,p.x-w/2,p.y-h/2,w,h)}
+  x.restore();x.lineWidth=2.5;x.strokeStyle='#ff9ac6';x.beginPath();x.arc(p.x,p.y,R,0,6.2832);x.stroke();
+  x.fillStyle='#ffd36e';star(p.x+R*.8,p.y-R*.8,R*.28)}
+ requestAnimationFrame(loop)}
+loop();
+function down(e){drag=true;moved=0;lx=e.clientX;ly=e.clientY}
+function move(e){if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;moved+=Math.abs(dx)+Math.abs(dy);rot+=dx*.005;tilt=Math.max(.2,Math.min(1.5,tilt+dy*.003));lx=e.clientX;ly=e.clientY}
+function up(e){drag=false;if(moved<6&&started){for(const it of ITEMS){const p=it._p;if(p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<Math.max(24,30*p.sc)+8){op(it);break}}}}
+c.addEventListener('pointerdown',down);addEventListener('pointermove',move);addEventListener('pointerup',up);
+c.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.6,Math.min(2.6,zoom-e.deltaY*.001))},{passive:false});
+function op(it){document.getElementById('im').src=PH[it.p];document.getElementById('tx').textContent=it.msg;document.getElementById('modal').style.display='flex'}
+function cl(){document.getElementById('modal').style.display='none'}
+document.getElementById('x').onclick=cl;document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')cl()};
+const au=document.getElementById('au'),mu=document.getElementById('mu');
+mu.onclick=()=>{if(au.paused){au.play();mu.textContent='🔊'}else{au.pause();mu.textContent='🔇'}};
+document.getElementById('go').onclick=()=>{const s=document.getElementById('start');s.style.opacity=0;setTimeout(()=>s.style.display='none',1000);started=true;mu.style.display='block';au.volume=.7;au.play().catch(()=>{mu.textContent='🔇'});document.getElementById('title').style.opacity=1;setTimeout(()=>document.getElementById('title').style.opacity=0,5000)};
+</script></body></html>
